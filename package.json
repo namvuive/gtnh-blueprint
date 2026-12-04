@@ -1,9 +1,10 @@
-{
+﻿{
   "name": "gtnh-blueprint",
   "private": true,
   "type": "module",
   "scripts": {
     "hut": "node examples/m1-hut.mjs",
-    "test": "node examples/m1-hut.mjs && node test/roundtrip.mjs && node test/architecture.mjs && node test/gradient.mjs && node library/test/agent-path.mjs"
+    "test": "node examples/m1-hut.mjs && node test/roundtrip.mjs && node test/architecture.mjs && node test/gradient.mjs && node library/test/agent-path.mjs && node library/test/errors.mjs"
   }
 }
+

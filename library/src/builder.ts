@@ -32,6 +32,8 @@ export class Builder {
   readonly size: Vec3;
   readonly name: string;
   private ops: Op[] = [];
+  /** Problems collected while authoring (unknown blocks/shapes, bad refs). */
+  readonly problems: string[] = [];
 
   constructor(size: Vec3, opts: BuildOptions = {}) {
     this.size = size;
@@ -45,10 +47,15 @@ export class Builder {
     }
   }
 
+  private note(problem: string | undefined) {
+    if (problem) this.problems.push(problem);
+  }
+
   /** One block. */
   set(at: Vec3, block: BlockRef, opts?: PlaceOptions): this {
     this.check(at);
-    const { cells } = cellsFor(block, opts);
+    const { cells, problem } = cellsFor(block, opts);
+    this.note(problem);
     cells.forEach((cell, i) => this.ops.push({ at: [at[0], at[1] + i, at[2]], cell }));
     return this;
   }
@@ -112,7 +119,8 @@ export class Builder {
   /** A Forge Multipart microblock part. Several can share one block space. */
   part(at: Vec3, kind: "edge" | "corner", slot: number, size: number, block: BlockRef): this {
     this.check(at);
-    const { part } = partFor(block, kind, slot, size);
+    const { part, problem } = partFor(block, kind, slot, size);
+    this.note(problem);
     this.ops.push({ at, part });
     return this;
   }
@@ -121,7 +129,8 @@ export class Builder {
   shape(at: Vec3, block: BlockRef, opts: ShapeOptions, to?: Vec3): this {
     for (const p of to ? box(at, to) : [at]) {
       this.check(p);
-      const { cell } = shapeCellFor(block, opts);
+      const { cell, problem } = shapeCellFor(block, opts);
+      this.note(problem);
       this.ops.push({ at: p, cell });
     }
     return this;
@@ -129,7 +138,11 @@ export class Builder {
 
   /** Resolve the recorded ops into a block grid. */
   build(): Grid {
-    return buildGrid(this.size, this.ops);
+    const g = buildGrid(this.size, this.ops);
+    // Carry authoring problems (unknown blocks/shapes) into the grid's
+    // problems so callers that only inspect the Grid still see them.
+    for (const message of this.problems) g.problems.push({ message });
+    return g;
   }
 
   /** The raw placement ops, for handing to a <Structure> or inspecting. */

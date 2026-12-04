@@ -196,23 +196,27 @@ export function runScene(scene: Scene): SceneResult {
     const opts = {
       facing: o.facing, upsideDown: o.upsideDown, top: o.top, axis: o.axis, hingeRight: o.hingeRight, on: o.on,
     };
-    switch (o.op) {
-      case "set": b.set(at!, block, opts); break;
-      case "fill": b.fill(from!, to!, block, opts); break;
-      case "air": b.air(from!, to!); break;
-      case "hollow": b.hollow(from!, to!, block, { ...opts, noFloor: o.noFloor, noCeiling: o.noCeiling }); break;
-      case "stairs": b.stairs(from!, block, o.facing ?? "north", { to, upsideDown: o.upsideDown }); break;
-      case "slab": b.slab(from!, block, { to, top: o.top }); break;
-      case "pillar": b.pillar(from!, block, { to, axis: o.axis }); break;
-      case "door": b.door(at!, block, o.facing ?? "north", { hingeRight: o.hingeRight }); break;
-      case "torch": b.torch(at!, o.on ?? "floor", block); break;
-      case "shape": {
-        const shapeOpts: ShapeOptions = {
-          shape: o.shape!, facing: o.facing, upsideDown: o.upsideDown, secondary: o.secondary,
-          offsetX: o.offsetX, glow: o.glow, disconnected: o.disconnected, side: o.side, turn: o.turn,
-        };
-        b.shape(from!, block, shapeOpts, o.to ? to : undefined);
-        break;
+    // Builder throws on out-of-bounds coordinates; a scene should report them
+    // like any other problem (validateScene already lists them) instead of
+    // aborting the whole build on the first bad op.
+    try {
+      switch (o.op) {
+        case "set": b.set(at!, block, opts); break;
+        case "fill": b.fill(from!, to!, block, opts); break;
+        case "air": b.air(from!, to!); break;
+        case "hollow": b.hollow(from!, to!, block, { ...opts, noFloor: o.noFloor, noCeiling: o.noCeiling }); break;
+        case "stairs": b.stairs(from!, block, o.facing ?? "north", { to, upsideDown: o.upsideDown }); break;
+        case "slab": b.slab(from!, block, { to, top: o.top }); break;
+        case "pillar": b.pillar(from!, block, { to, axis: o.axis }); break;
+        case "door": b.door(at!, block, o.facing ?? "north", { hingeRight: o.hingeRight }); break;
+        case "torch": b.torch(at!, o.on ?? "floor", block); break;
+        case "shape": {
+          const shapeOpts: ShapeOptions = {
+            shape: o.shape!, facing: o.facing, upsideDown: o.upsideDown, secondary: o.secondary,
+            offsetX: o.offsetX, glow: o.glow, disconnected: o.disconnected, side: o.side, turn: o.turn,
+          };
+          b.shape(from!, block, shapeOpts, o.to ? to : undefined);
+          break;
       }
       case "part":
         b.part(at!, o.kind!, o.slot!, o.size!, block);
@@ -241,10 +245,30 @@ export function runScene(scene: Scene): SceneResult {
       }
       default:
         problems.push({ where, message: `unknown op "${(o as SceneOp).op}"` });
+      }
+    } catch (e) {
+      // Out-of-bounds or malformed coordinates: report and keep going so the
+      // rest of the scene still builds and the user sees every problem.
+      problems.push({ where, message: String((e as Error)?.message ?? e) });
     }
   });
 
-  return { name: scene.name ?? "blueprint", size, grid: b.build(), ops: b.getOps(), problems };
+  const grid = b.build();
+  // validateScene runs first and reports most faults with a precise op index.
+  // The Builder reports some of the same faults in different words ("unknown
+  // ArchitectureCraft shape" vs "unknown shape") and some validateScene cannot
+  // see (e.g. a non-cube used as microblock material). Match on the quoted
+  // identifiers so a fault already reported is not printed twice.
+  const quoted = (s: string) => s.match(/"([^"]*)"/g) ?? [];
+  for (const message of b.problems) {
+    const names = quoted(message);
+    const duplicate = names.length > 0
+      && problems.some(p => names.every(n => p.message.includes(n)));
+    if (!duplicate) problems.push({ where: "build", message });
+  }
+  const unique = new Map<string, SceneProblem>();
+  for (const p of problems) if (!unique.has(p.message)) unique.set(p.message, p);
+  return { name: scene.name ?? "blueprint", size, grid, ops: b.getOps(), problems: [...unique.values()] };
 }
 
 
