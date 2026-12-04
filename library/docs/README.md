@@ -34,6 +34,8 @@ JSON form and is only for showing the palette in a page.
 
 Start with `../../AGENTS.md` for the op list, coordinates and recipes.
 
-**Read only the page you need.** Each is 250-1,300 tokens; loading all 18 costs
-~5,000 for reference you will not use. `ArchShape.md` (~1,300) is the big one -
-open it only when the build actually uses ArchitectureCraft shapes.
+These pages are reference, not waste: at 250-1,300 tokens each they cost almost
+nothing next to `catalog.json` (~459,000). **Open every page the build needs** -
+`ArchShape.md` is mandatory reading before using the `shape` op, because the 106
+shape keys and their `facing` rules cannot be guessed. Skipping a 1,300-token
+page to save tokens is how a roof ends up upside down.

@@ -14,9 +14,11 @@ node bin/blueprint.mjs --help
 ## The loop
 
 ```bash
-# 1. find real block references (the catalog has 6,362 variants)
+# 1. find real block references (6,362 variants). Run one search per material
+#    you need - stone, trim, roof, glass, wood. Five to ten is normal, not waste.
 node bin/blueprint.mjs search marble --shape cube --limit 8
 node bin/blueprint.mjs search "" --tag stone --limit 20
+node bin/blueprint.mjs search glass --shape pane --limit 8
 
 # 2. write a scene JSON (see format below), then check it
 node bin/blueprint.mjs validate scene.json
@@ -153,9 +155,14 @@ Both paths produce identical output (asserted by `library/test/agent-path.mjs`).
 
 ## Token budget - read this before `read`ing anything
 
-A whole building costs about **3,800 tokens** of context: this file (~2,700), a
-`search` or two (~290 each), the scene you write, and `build`'s material list
-(~220). Do not spend 100x that on a file you did not need.
+**This budget is about what you READ, never about how detailed the build is.**
+Do not simplify a design to save tokens; simplify your reading. A well-made
+building uses 5-10 material families and a few hundred blocks, and finding them
+costs several `search` calls - that is cheap and expected. Reading the source,
+or `cat`ing a build you already made, is what wastes context.
+
+For scale: this file is ~2,700 tokens and `build`'s material list ~220, so a
+whole building lands in the low thousands. That is the normal, correct cost.
 
 **Never `read` these.** They are data files meant for the program, not for you:
 

@@ -108,9 +108,10 @@ You need **one** coding agent (DSH, opencode, Claude Code, Cursor - any of them)
 no subagents, no design service. The knowledge lives in the CLI, not in the
 model, so a modest model with a tight loop beats a strong model without one.
 
-A finished building costs roughly **3,800 tokens** of context. The trap is data
-files: `library/src/generated/catalog.json` alone is ~459,000 tokens, 140x a whole
-build. Keep the agent away from it.
+A finished building costs a few thousand tokens of context - normal, and worth
+it. The trap is data files, not detail: `library/src/generated/catalog.json` is
+~459,000 tokens, 140x a whole build. Keep the agent away from *that*, and tell it
+the budget never justifies a simpler design.
 
 Copy this into the agent to start:
 
@@ -120,7 +121,9 @@ Build: a two-storey marble villa, 13x9, ArchitectureCraft brick gable roof,
 dark oak window frames with glass.
 Look blocks up with `blueprint search` - do NOT read catalog.json,
 architecture.json, atlas.png or anything under dist/.
-Validate, then preview, then build. Report the output path only.
+Validate, then preview, then build. Add real detail - trim, depth, window
+reveals, an overhang, a deliberate palette; do not simplify to save tokens.
+In your reply, give the output path instead of pasting the scene.
 ```
 
 Why this works: `validate` exits non-zero on a bad block name, so the agent
