@@ -8,3 +8,10 @@ export { Palette, type PaletteProps } from "./Palette";
 export { BLOCKS, search, lookup, blockKey, type CatalogBlock, type Shape } from "./catalog";
 export type { Vec3, Facing } from "./model";
 export { gradientBlocks, type GradientPool } from "./gradient";
+
+// Agent-facing surface: no React, usable from Node, opencode, DSH, scripts.
+export { Builder, build, box, type BuildOptions, type Grid } from "./builder";
+export {
+  runScene, validateScene,
+  type Scene, type SceneOp, type SceneProblem, type SceneResult, type ShapeOptions,
+} from "./scene";
