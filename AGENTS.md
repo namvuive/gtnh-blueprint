@@ -1,0 +1,161 @@
+# AGENTS.md — building GTNH structures with an AI coding agent
+
+This repo builds **Minecraft buildings for GregTech: New Horizons 2.9** out of
+real pack blocks and exports Schematica / WorldEdit schematics. You do not need
+Claude Design, an account, or a web UI. Write a scene file, run the CLI, look at
+the preview, repeat.
+
+```bash
+cd library
+npm ci && npm run build          # once; node 22+
+node bin/blueprint.mjs --help
+```
+
+## The loop
+
+```bash
+# 1. find real block references (the catalog has 6,362 variants)
+node bin/blueprint.mjs search marble --shape cube --limit 8
+node bin/blueprint.mjs search "" --tag stone --limit 20
+
+# 2. write a scene JSON (see format below), then check it
+node bin/blueprint.mjs validate scene.json
+
+# 3. build the .schematic and print the material list
+node bin/blueprint.mjs build scene.json -o out/villa.schematic
+
+# 4. look at it before trusting it
+node bin/blueprint.mjs preview scene.json -o out/preview.html
+```
+
+`validate` and `build` exit non-zero when a block reference or shape does not
+exist, so you can self-correct without a human in the loop. **Always run
+`validate` before `build`** — an unknown reference is silently rendered magenta
+and written into the schematic as a broken name otherwise.
+
+## Scene format (`gtnh-blueprint/2`)
+
+```json
+{
+  "format": "gtnh-blueprint/2",
+  "name": "Marble Villa",
+  "size": [13, 11, 11],
+  "ops": [
+    { "op": "fill",   "from": [0,0,0], "to": [12,0,10], "block": "minecraft:cobblestone@0" },
+    { "op": "hollow", "from": [0,1,0], "to": [12,4,10], "block": "chisel:marble@0",
+      "noFloor": true, "noCeiling": true },
+    { "op": "door",   "at": [6,1,10], "block": "minecraft:wooden_door@0", "facing": "north" },
+    { "op": "stairs", "from": [0,5,0], "to": [12,5,0], "block": "minecraft:stone_brick_stairs@0", "facing": "south" }
+  ]
+}
+```
+
+- **Coordinates** `[x, y, z]`: x west→east, y up, z north→south. `y = 0` is the
+  bottom layer. Everything must be inside `size` = `[width, height, length]`.
+- **Order matters.** Ops apply in order and later ones overwrite earlier ones.
+  Build big shapes first, then openings (`air`), then detail (doors, windows, trim).
+- **`block`** is `"registry:name@meta"`. `meta` is the *item variant* only
+  (wood type, colour, Chisel pattern) — **never add direction bits**, the ops
+  derive those. Unknown names are reported by `validate`.
+
+### Ops
+
+Common tags for `search --tag` (combinable, comma-separated):
+`stone`, `wood`, `planks`, `brick`, `glass`, `metal`, `concrete`, `cloth`,
+`lamp`, `light-source`, `earth`, `rough`, `mid`, `dark`, `light`,
+plus colours `gray`, `orange`, `brown`, `yellow`, `red`, `blue`, `green`,
+`pink`, `purple`, `cyan`.
+
+| op | fields | meaning |
+|---|---|---|
+| `set` | `at`, `block` | one block |
+| `fill` | `from`, `to`, `block` | solid box, corners inclusive |
+| `hollow` | `from`, `to`, `block`, `noFloor?`, `noCeiling?` | box shell |
+| `air` | `from`, `to` | clear to air (doorways, window holes) |
+| `stairs` | `from`, `to?`, `block`, `facing`, `upsideDown?` | `facing` = side the tall back is on |
+| `slab` | `from`, `to?`, `block`, `top?` | `top` = upper half |
+| `pillar` | `from`, `to?`, `block`, `axis?` | logs/beams; `axis` y (default), x, z |
+| `door` | `at`, `block`, `facing`, `hingeRight?` | two blocks tall; `at` is the lower half |
+| `torch` | `at`, `on?`, `block?` | `on`: `floor` (default) or the wall direction |
+| `shape` | `from`, `to?`, `block`, `shape`, `facing?`, `secondary?`, `offsetX?`, `glow?`, `upsideDown?` | ArchitectureCraft |
+| `part` | `at`, `kind`, `slot`, `size`, `block` | Forge Multipart microblock |
+| `gradient` | `from`, `to`, `blocks[]`, `axis?`, `gpool?`, `busy?` | fill a box with blocks stepping in colour between waypoints (`blocks` are refs, low→high) |
+
+### Recipes
+
+**Gable roof, ridge along x** (walls up to `y = top`, building `W` wide, `L`
+long). Each slope climbs one block per row; the ridge sits above the top tiles:
+
+```json
+{ "op": "stairs", "from": [0,6,0], "to": [12,6,0], "block": "minecraft:stone_brick_stairs@0", "facing": "south" },
+{ "op": "stairs", "from": [0,7,1], "to": [12,7,1], "block": "minecraft:stone_brick_stairs@0", "facing": "south" },
+{ "op": "stairs", "from": [0,6,10],"to": [12,6,10],"block": "minecraft:stone_brick_stairs@0", "facing": "north" },
+{ "op": "stairs", "from": [0,7,9], "to": [12,7,9], "block": "minecraft:stone_brick_stairs@0", "facing": "north" }
+```
+
+Fill the triangular gable ends with wall blocks. For a ridge along z, swap the
+axes. **Overhang:** make `size` one bigger each side and start the roof at 0
+while the walls start at 1.
+
+**ArchitectureCraft gable roof** (better looking, joins neighbours): see
+`library/.design-sync/docs/ArchShape.md` for all 106 shape keys and the worked
+example. Shapes take `secondary` for window glass or roof cladding.
+
+## Rules that bite
+
+1. **Direction bits are never yours.** `meta` in a `block` string is the item
+   variant. `facing`/`axis`/`top`/`on` set the direction. If you hand-write
+   `minecraft:torch@5`, that means "torch item variant 5", which does not exist
+   — use `{"op":"torch","at":[...],"on":"floor"}`.
+2. **255 distinct block types per schematic.** A build with many Chisel variants
+   can exceed it; `build` throws. Consolidate materials if it does.
+3. **Known catalog only.** The catalog is GTNH **2.9.0-beta-3**. A block from a
+   newer or different pack will not resolve. `search` is the source of truth.
+4. **Microblocks need hand placement.** Schematica shows them in the hologram
+   but its printer skips them; `build` marks them `(hand-place)`.
+5. **No block entities / machines.** Scope is buildings and decoration.
+
+## Checking your work
+
+`preview` writes a self-contained HTML page (scene embedded, viewer inlined):
+3D view, layer slider, grid toggle, material list with texture swatches, and
+Export buttons. Open it in any browser — no server needed. Use this instead of
+guessing whether the geometry is right.
+
+Programmatic checks, if you want them in a script:
+
+```js
+import { runScene, validateScene } from "./library/dist/node.js";
+const problems = validateScene(scene);        // unknown blocks/shapes/bounds
+const { grid, size } = runScene(scene);
+grid.count;                                    // full blocks placed
+grid.partCount;                                // microblock parts
+grid.materials();                              // [{display, count, sawbench}]
+```
+
+## Prefer code over JSON when the build is procedural
+
+For anything with loops (windows every 3 blocks, a pyramid roof, a tower of N
+floors) a scene file gets unwieldy. Use the builder instead:
+
+```js
+import { Builder } from "./library/dist/node.js";
+const b = new Builder([13, 11, 11], { name: "Villa" });
+for (let k = 0; k * 2 < 10; k++) {
+  b.stairs([0, 5 + k, k], "minecraft:stone_brick_stairs@0", "south", { to: [12, 5 + k, k] });
+}
+const grid = b.build();                        // .toSchematic({worldedit})
+```
+
+Both paths produce identical output (asserted by `library/test/agent-path.mjs`).
+
+## Where the truth lives
+
+| What | Where |
+|---|---|
+| Op list, coordinates, recipes | this file |
+| All ArchitectureCraft shape keys + example | `library/.design-sync/docs/ArchShape.md` |
+| Microblock edges/slots | `library/.design-sync/docs/Strip.md`, `Corner.md` |
+| Per-component semantics (React) | `library/.design-sync/docs/*.md` |
+| Block catalog | `library/src/generated/catalog.json`, or `blueprint search` |
+| Schematic format details | `library/src/core/schematic.js` header, `DESIGN.md` |

@@ -8,10 +8,11 @@ import type { Grid, ShapeOptions } from "./model";
 export type { ShapeOptions } from "./model";
 import { lookup, blockKey, AIR } from "./catalog";
 import { SHAPES, shapeByKey } from "./core/architecture.js";
+import { gradientBlocks } from "./gradient";
 
 export interface SceneOp {
   /** Which placement to perform. */
-  op: "set" | "fill" | "air" | "hollow" | "stairs" | "slab" | "pillar" | "door" | "torch" | "shape" | "part";
+  op: "set" | "fill" | "air" | "hollow" | "stairs" | "slab" | "pillar" | "door" | "torch" | "shape" | "part" | "gradient";
   at?: Vec3;
   from?: Vec3;
   to?: Vec3;
@@ -42,6 +43,16 @@ export interface SceneOp {
   slot?: number;
   /** part op: thickness in eighths, 1, 2 or 4. */
   size?: number;
+  /** gradient op: waypoint blocks, low to high along the axis, e.g. ["minecraft:stonebrick@0","chisel:marble@0"]. */
+  blocks?: BlockRef[];
+  /** gradient op: direction the colour changes along. Default "y" (bottom to top). */
+  // (axis is shared with pillar above)
+  /** gradient op: "opaque" (default), "glass" or "cubes". */
+  gpool?: "opaque" | "glass" | "cubes";
+  /** gradient op: allow busy/speckled textures. Default false. */
+  busy?: boolean;
+  /** gradient op: allow the same block twice. Default false (unique). */
+  gunique?: boolean;
 }
 
 export interface Scene {
@@ -108,11 +119,15 @@ export function validateScene(scene: Scene): SceneProblem[] {
     scene.ops.forEach((o, i) => {
       const where = `ops[${i}]${o.op ? ` (${o.op})` : ""}`;
       if (!o.op) { problems.push({ where, message: "missing \"op\"" }); return; }
-      // "air" needs no material; "torch" defaults to minecraft:torch.
-      const blockOptional = o.op === "air" || (o.op === "torch" && !o.block);
+      // "air" needs no material; "torch" defaults to minecraft:torch;
+      // "gradient" names its materials in "blocks".
+      const blockOptional = o.op === "air" || (o.op === "torch" && !o.block) || o.op === "gradient";
       if (!blockOptional) checkRef(o.block, where, problems);
+      if (o.op === "gradient" && !o.blocks?.length) {
+        problems.push({ where, message: "gradient needs \"blocks\" (waypoint block references, low to high)" });
+      }
 
-      const boxes = ["fill", "air", "hollow", "stairs", "slab", "pillar", "shape"].includes(o.op);
+      const boxes = ["fill", "air", "hollow", "stairs", "slab", "pillar", "shape", "gradient"].includes(o.op);
       if (boxes) {
         if (!o.from && !o.at) problems.push({ where, message: "needs \"from\" or \"at\"" });
         outside(o.from ?? o.at, where);
@@ -202,6 +217,28 @@ export function runScene(scene: Scene): SceneResult {
       case "part":
         b.part(at!, o.kind!, o.slot!, o.size!, block);
         break;
+      case "gradient": {
+        if (!o.blocks?.length) { problems.push({ where, message: "gradient needs \"blocks\" (waypoints)" }); break; }
+        const axis = o.axis ?? "y";
+        const steps = (axis === "x" ? to![0] - from![0] : axis === "z" ? to![2] - from![2] : to![1] - from![1]) + 1;
+        const { strip, problems: gp } = gradientBlocks(o.blocks, Math.max(1, steps), {
+          pool: o.gpool ?? "opaque", busy: o.busy, unique: o.gunique ?? true,
+        });
+        for (const msg of gp) problems.push({ where, message: msg });
+        for (let i = 0; i < steps; i++) {
+          const ref = strip[Math.min(i, strip.length - 1)];
+          if (!ref) continue;
+          const p: Vec3 = axis === "x" ? [from![0] + i, from![1], from![2]]
+            : axis === "z" ? [from![0], from![1], from![2] + i]
+            : [from![0], from![1] + i, from![2]];
+          // Slab across the whole perpendicular face of the box.
+          const q: Vec3 = axis === "x" ? [p[0], to![1], to![2]]
+            : axis === "z" ? [to![0], to![1], p[2]]
+            : [to![0], p[1], to![2]];
+          b.fill(p, q, ref);
+        }
+        break;
+      }
       default:
         problems.push({ where, message: `unknown op "${(o as SceneOp).op}"` });
     }
@@ -209,5 +246,7 @@ export function runScene(scene: Scene): SceneResult {
 
   return { name: scene.name ?? "blueprint", size, grid: b.build(), ops: b.getOps(), problems };
 }
+
+
 
 
