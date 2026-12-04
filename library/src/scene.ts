@@ -1,4 +1,4 @@
-﻿// JSON scene format ("gtnh-blueprint/2"): a build expressed as data instead of
+// JSON scene format ("gtnh-blueprint/2"): a build expressed as data instead of
 // code, so an agent can write or edit a build without running JS.
 //
 // Scene files are executed by the same Builder used from code, so there is one

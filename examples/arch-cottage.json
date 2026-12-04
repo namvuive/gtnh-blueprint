@@ -1,0 +1,38 @@
+{
+  "format": "gtnh-blueprint/2",
+  "name": "Arch Cottage",
+  "size": [9, 10, 9],
+  "ops": [
+    { "op": "fill", "from": [0, 0, 0], "to": [8, 0, 8], "block": "minecraft:cobblestone@0" },
+    { "op": "hollow", "from": [0, 1, 0], "to": [8, 3, 8], "block": "chisel:marble@0", "noFloor": true, "noCeiling": true },
+
+    { "op": "shape", "from": [0, 4, 0], "to": [8, 4, 0], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "south" },
+    { "op": "shape", "from": [0, 5, 1], "to": [8, 5, 1], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "south" },
+    { "op": "shape", "from": [0, 6, 2], "to": [8, 6, 2], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "south" },
+    { "op": "shape", "from": [0, 7, 3], "to": [8, 7, 3], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "south" },
+
+    { "op": "shape", "from": [0, 4, 8], "to": [8, 4, 8], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "north" },
+    { "op": "shape", "from": [0, 5, 7], "to": [8, 5, 7], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "north" },
+    { "op": "shape", "from": [0, 6, 6], "to": [8, 6, 6], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "north" },
+    { "op": "shape", "from": [0, 7, 5], "to": [8, 7, 5], "block": "minecraft:brick_block@0", "shape": "roofTile", "facing": "north" },
+
+    { "op": "shape", "from": [0, 8, 4], "to": [8, 8, 4], "block": "minecraft:brick_block@0", "shape": "roofRidge", "facing": "south" },
+
+    { "op": "fill", "from": [0, 4, 0], "to": [0, 4, 8], "block": "chisel:marble@0" },
+    { "op": "fill", "from": [8, 4, 0], "to": [8, 4, 8], "block": "chisel:marble@0" },
+    { "op": "fill", "from": [0, 5, 1], "to": [0, 5, 7], "block": "chisel:marble@0" },
+    { "op": "fill", "from": [8, 5, 1], "to": [8, 5, 7], "block": "chisel:marble@0" },
+    { "op": "fill", "from": [0, 6, 2], "to": [0, 6, 6], "block": "chisel:marble@0" },
+    { "op": "fill", "from": [8, 6, 2], "to": [8, 6, 6], "block": "chisel:marble@0" },
+    { "op": "fill", "from": [0, 7, 3], "to": [0, 7, 5], "block": "chisel:marble@0" },
+    { "op": "fill", "from": [8, 7, 3], "to": [8, 7, 5], "block": "chisel:marble@0" },
+
+    { "op": "shape", "from": [2, 1, 0], "to": [4, 2, 0], "block": "minecraft:planks@1", "shape": "windowFrame", "facing": "north", "secondary": "minecraft:glass_pane@0" },
+
+    { "op": "door", "at": [6, 1, 8], "block": "minecraft:wooden_door@0", "facing": "north" },
+
+    { "op": "part", "at": [2, 3, 1], "kind": "edge", "slot": 0, "size": 1, "block": "ExtraUtilities:greenscreen@0" },
+    { "op": "part", "at": [3, 3, 1], "kind": "edge", "slot": 0, "size": 1, "block": "ExtraUtilities:greenscreen@0" },
+    { "op": "part", "at": [4, 3, 1], "kind": "edge", "slot": 0, "size": 1, "block": "ExtraUtilities:greenscreen@0" }
+  ]
+}

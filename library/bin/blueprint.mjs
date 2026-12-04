@@ -1,5 +1,5 @@
-﻿#!/usr/bin/env node
-// blueprint ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â command line for building GTNH schematics without Claude Design.
+#!/usr/bin/env node
+// blueprint - command line for building GTNH schematics without Claude Design.
 //
 //   blueprint build <scene.json> [-o out.schematic] [--worldedit]
 //   blueprint validate <scene.json>
@@ -17,7 +17,7 @@ const here = dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,
 const pkgRoot = resolve(here, "..");
 const libDist = resolve(pkgRoot, "dist", "node.js");
 
-const USAGE = `blueprint ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â build GTNH 2.9 schematics from JSON, no Claude Design
+const USAGE = `blueprint - build GTNH 2.9 schematics from JSON, no Claude Design
 
   blueprint build    <scene.json> [-o out.schematic] [--worldedit]
   blueprint validate <scene.json>
@@ -219,14 +219,14 @@ function renderPreview({ scene, problems, name, size, count, bundle }) {
   const probs = JSON.stringify(problems).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>${escapeHtml(name)} — GTNH Blueprint</title>
+<title>${escapeHtml(name)} - GTNH Blueprint</title>
 <style>
   html, body { margin:0; background:#0d0f13; color:#e6e8ec; }
   #root { min-height:100vh; }
   .boot { padding:24px; font:14px system-ui, sans-serif; color:#8b93a1; }
 </style></head>
 <body>
-<div id="root"><div class="boot">Loading ${escapeHtml(name)} (${size.join(" × ")}, ${count} blocks)…</div></div>
+<div id="root"><div class="boot">Loading ${escapeHtml(name)} (${size.join(" x ")}, ${count} blocks)...</div></div>
 <script id="gtnh-blueprint-scene" type="application/json">${data}</script>
 <script id="gtnh-blueprint-problems" type="application/json">${probs}</script>
 <script>
