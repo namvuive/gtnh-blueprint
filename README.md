@@ -153,7 +153,7 @@ that has Claude Design, plus Node 22 and git.
 | Path | What |
 |---|---|
 | `AGENTS.md` | Instructions for a coding agent: where files go, ops, coordinates, recipes, pitfalls |
-| `scenes/` | **Your builds** — one JSON (or Builder script) per structure, tracked |
+| `scenes/` | **Your builds** — one JSON (or Builder script) per structure, local only (gitignored) |
 | `out/` | Everything the CLI writes: schematics, preview pages (ignored) |
 | `library/bin/blueprint.mjs` | The CLI: new, build, validate, preview, search, info, clean |
 | `library/src/builder.ts`, `scene.ts` | React-free build API and scene JSON runner |

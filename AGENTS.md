@@ -13,9 +13,9 @@ node bin/blueprint.mjs --help
 
 ## Where your files go — read before writing anything
 
-| Path | What belongs there | Tracked |
+| Path | What belongs there | In git |
 |---|---|---|
-| `scenes/` | **your builds** — one `name.json` (or `name.mjs` Builder script) per structure | yes |
+| `scenes/` | **your builds** — one `name.json` (or `name.mjs` Builder script) per structure | no, local only |
 | `out/` | **everything the CLI writes** — schematics, preview pages, viewer copy, screenshots | no |
 | `examples/` | reference shipped with the repo | yes |
 | `library/`, `tools/`, `dumper/` | repo source | yes |
@@ -32,6 +32,9 @@ Rules:
 4. **Scratch work goes in `out/`** (ignored), and gets deleted before you finish.
    Do not leave helper scripts, notes or half-finished scenes beside the build.
 5. **One file per building.** Do not append several houses to one scene file.
+6. **Do not commit `scenes/`.** It is gitignored on purpose — a build is the
+   user's local work, not repo content. Never `git add -f` a scene unless the
+   user explicitly asks to publish that one file, and never commit `out/`.
 
 ```bash
 node bin/blueprint.mjs new marble-villa          # -> scenes/marble-villa.json

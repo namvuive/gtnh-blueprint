@@ -9,3 +9,9 @@ library/demo/viewer.js
 # Generated schematics and preview pages
 out/
 *.schematic
+
+# Your own builds are local: scenes/ ships as an empty folder with a README,
+# and nothing you author there is pushed. To publish one on purpose:
+#   git add -f scenes/<name>.json
+scenes/*
+!scenes/README.md

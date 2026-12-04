@@ -1,6 +1,6 @@
 # scenes/ — one file per building
 
-This is where **your** builds live. One file per structure, tracked in git:
+This is where **your** builds live. One file per structure:
 
 ```
 scenes/marble-villa.json        a scene (data)
@@ -21,9 +21,9 @@ node library/bin/blueprint.mjs preview  scenes/marble-villa.json    # -> out/mar
 
 ## What goes where
 
-| Path | Who writes it | Tracked |
+| Path | Who writes it | In git |
 |---|---|---|
-| `scenes/` | you / your agent — **the design source** | yes |
+| `scenes/` | you / your agent — **the design source** | **no**, ignored (only this README ships) |
 | `out/` | the CLI — schematics, preview pages, screenshots | no |
 | `examples/` | the repo authors — reference only | yes |
 
@@ -35,6 +35,22 @@ Rules:
   `out/`; the CLI already defaults there.
 - Scratch scripts, one-off experiments and half-finished ideas go in `out/` too
   (it is ignored) — or just delete them. Do not leave them beside the scenes.
+- **Do not commit your scenes.** Everything under `scenes/` except this README
+  is gitignored on purpose: a building is your work, not repo content. To
+  publish one deliberately, name it explicitly:
+  `git add -f scenes/marble-villa.json`.
+
+## The catch: local means no history
+
+Because `scenes/` is not in git, your builds have **no version history and no
+offline backup**. If the folder is lost or you overwrite a file, the earlier
+version is gone — `out/` does not keep it either.
+
+Two ways to keep a safety net:
+
+- Publish a finished design on purpose (`git add -f scenes/<name>.json`), so at
+  least the released version is in the fork.
+- Or keep a private copy of the folder somewhere outside git.
 
 ## Starting from an example
 
