@@ -75,6 +75,12 @@ export interface StructureProps {
   hideMaterials?: boolean;
   /** Start with the footprint grid and bounding box shown (the Grid checkbox toggles it). Default off. */
   showGrid?: boolean;
+  /**
+   * Pre-built placement ops, instead of JSX children. This is how a build
+   * loaded from JSON (see `runScene`) is displayed: the same grid the CLI
+   * writes to a .schematic, drawn by the same viewer and exportable here.
+   */
+  ops?: Op[];
   children?: ReactNode;
 }
 
@@ -127,7 +133,7 @@ function download(bytes: Uint8Array, file: string) {
  * a layer slider, lists the materials, and exports a .schematic for
  * Schematica (GTNH 2.9).
  */
-export function Structure({ name, size, viewHeight = 520, hideMaterials, showGrid = false, children }: StructureProps) {
+export function Structure({ name, size, viewHeight = 520, hideMaterials, showGrid = false, ops, children }: StructureProps) {
   // Children record their blocks into this collector while they render; it
   // is reset at the start of every Structure render so it never goes stale.
   const collector = useRef<Collector>({ ops: [], problems: [] });
@@ -145,10 +151,12 @@ export function Structure({ name, size, viewHeight = 520, hideMaterials, showGri
   const signature = useRef("");
   useLayoutEffect(() => {
     const c = collector.current;
-    const sig = size.join() + "|" + c.problems.join(";") + "|" + c.ops.map(opSig).join(";");
+    // Ops handed in as data (JSON scenes) win over recorded children.
+    const placed = ops ?? c.ops;
+    const sig = size.join() + "|" + c.problems.join(";") + "|" + placed.map(opSig).join(";");
     if (sig === signature.current) return;
     signature.current = sig;
-    const g = buildGrid(size, c.ops);
+    const g = buildGrid(size, placed);
     setGrid(g);
     setProblems([...new Set([...c.problems, ...g.problems.map(p => p.message)])]);
   });

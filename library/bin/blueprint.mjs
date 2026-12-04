@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env node
-// blueprint Ã¢â‚¬â€ command line for building GTNH schematics without Claude Design.
+// blueprint ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â command line for building GTNH schematics without Claude Design.
 //
 //   blueprint build <scene.json> [-o out.schematic] [--worldedit]
 //   blueprint validate <scene.json>
@@ -17,7 +17,7 @@ const here = dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,
 const pkgRoot = resolve(here, "..");
 const libDist = resolve(pkgRoot, "dist", "node.js");
 
-const USAGE = `blueprint Ã¢â‚¬â€ build GTNH 2.9 schematics from JSON, no Claude Design
+const USAGE = `blueprint ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â build GTNH 2.9 schematics from JSON, no Claude Design
 
   blueprint build    <scene.json> [-o out.schematic] [--worldedit]
   blueprint validate <scene.json>
@@ -143,14 +143,36 @@ if (cmd === "build") {
 if (cmd === "preview") {
   const file = positional(rest)[0] ?? die("preview needs a scene file");
   const scene = readScene(file);
-  const result = lib.runScene(scene);
   const out = flag(rest, "--output", "-o") ?? "preview.html";
-  const bp = result.grid.toBlueprint(result.name);
-  const html = renderPreview(bp, result.problems);
-  writeFileSync(out, html);
-  console.log(`${result.name}: ${result.grid.count} blocks -> ${out}`);
-  console.log("Open it in a browser to see the 3D view and export from there.");
-  process.exit(0);
+
+  // Validate up front so problems show in the page and on the console.
+  const problems = lib.validateScene(scene);
+  let name = scene.name ?? "blueprint";
+  let size = scene.size;
+  let count = 0;
+  try {
+    const r = lib.runScene(scene);
+    name = r.name;
+    size = r.size;
+    count = r.grid.count;
+  } catch (e) {
+    die(`Cannot run ${file}: ${e.message}`);
+  }
+
+  const bundlePath = resolve(pkgRoot, "demo", "viewer.js");
+  if (!existsSync(bundlePath)) {
+    die(`Viewer bundle missing. Run:  cd library && npm run build\n(missing ${bundlePath})`);
+  }
+  const bundle = readFileSync(bundlePath, "utf8");
+  writeFileSync(out, renderPreview({ scene, problems, name, size, count, bundle }));
+
+  console.log(`${name}: ${size.join("x")}, ${count} blocks -> ${out}`);
+  if (problems.length) {
+    console.log(`${problems.length} problem(s):`);
+    for (const p of problems) console.log(`  ${p.where}: ${p.message}`);
+  }
+  console.log("Open the file in a browser: 3D view, layer slider, material list, Export buttons.");
+  process.exit(problems.length ? 2 : 0);
 }
 
 // ------------------------------------------------------------------ search
@@ -189,64 +211,32 @@ if (cmd === "info") {
 die(`Unknown command "${cmd}". Try: blueprint --help`);
 
 // --------------------------------------------------------------------------
-// A self-contained preview page. It loads the built library from the same
-// folder if present (dist/index.js), otherwise shows the block list only, so
-// the file is still useful without a server.
-function renderPreview(blueprint, problems) {
-  const data = JSON.stringify(blueprint);
-  const warn = problems.length
-    ? `<div class="warn">${problems.map(p => `${p.where}: ${p.message}`).join("<br>")}</div>`
-    : "";
+// Self-contained preview page: the scene is embedded as JSON, and the viewer
+// bundle (React + three + catalog + atlas) is inlined so the file works from
+// file:// with no server and no network.
+function renderPreview({ scene, problems, name, size, count, bundle }) {
+  const data = JSON.stringify(scene).replace(/</g, "\\u003c");
+  const probs = JSON.stringify(problems).replace(/</g, "\\u003c");
   return `<!doctype html>
-<html><head><meta charset="utf-8"><title>${escapeHtml(blueprint.name)} Ã¢â‚¬â€ GTNH Blueprint preview</title>
+<html lang="en"><head><meta charset="utf-8">
+<title>${escapeHtml(name)} — GTNH Blueprint</title>
 <style>
-  body { margin:0; background:#0d0f13; color:#e6e8ec; font:14px/1.5 system-ui, sans-serif; }
-  header { padding:16px 20px; border-bottom:1px solid #23262d; }
-  h1 { margin:0; font-size:16px; font-weight:600; }
-  .sub { color:#8b93a1; font-size:12px; margin-top:4px; }
-  .warn { margin:12px 20px; padding:10px 12px; border-left:3px solid #e0b341; background:#241f12; color:#e8d9a8; font-size:12px; }
-  #list { padding:12px 20px; columns:3; font-size:12px; color:#b9c0cb; }
-  #list div { break-inside:avoid; padding:2px 0; }
-  .foot { padding:12px 20px 40px; color:#6d7684; font-size:12px; }
+  html, body { margin:0; background:#0d0f13; color:#e6e8ec; }
+  #root { min-height:100vh; }
+  .boot { padding:24px; font:14px system-ui, sans-serif; color:#8b93a1; }
 </style></head>
 <body>
-<header>
-  <h1>${escapeHtml(blueprint.name)}</h1>
-  <div class="sub">${blueprint.size.join(" Ãƒâ€” ")} (W Ãƒâ€” H Ãƒâ€” L) Ã‚Â· ${blueprint.blocks.length} blocks</div>
-</header>
-${warn}
-<div id="list"></div>
-<div class="foot">
-  This is the standalone preview. For the interactive 3D viewer (layer slider,
-  material list, Export buttons) open <code>library/demo/preview.html</code>
-  after <code>npm run build</code>, or use the React <code>&lt;Structure&gt;</code>.
-</div>
-<script id="blueprint" type="application/json">${data.replace(/</g, "\\u003c")}</script>
-<script type="module">
-  const bp = JSON.parse(document.getElementById("blueprint").textContent);
-  const counts = new Map();
-  for (const [x, y, z, name, meta] of bp.blocks) {
-    const k = name + "@" + meta;
-    counts.set(k, (counts.get(k) || 0) + 1);
-  }
-  document.getElementById("list").innerHTML = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, n]) => '<div>' + String(n).padStart(5) + "  " + k + "</div>").join("");
-  // If the built library is reachable (served next to this file), upgrade to
-  // the real 3D viewer.
-  try {
-    const lib = await import("./dist/index.js");
-    if (lib.Structure) {
-      document.querySelector(".foot").textContent = "Interactive viewer available Ã¢â‚¬â€ this file cannot mount React by itself; integrate <Structure> in your page.";
-    }
-  } catch {}
+<div id="root"><div class="boot">Loading ${escapeHtml(name)} (${size.join(" × ")}, ${count} blocks)…</div></div>
+<script id="gtnh-blueprint-scene" type="application/json">${data}</script>
+<script id="gtnh-blueprint-problems" type="application/json">${probs}</script>
+<script>
+  window.__BLUEPRINT__ = JSON.parse(document.getElementById("gtnh-blueprint-scene").textContent);
+  window.__PROBLEMS__ = JSON.parse(document.getElementById("gtnh-blueprint-problems").textContent);
 </script>
+<script>${bundle}</script>
 </body></html>`;
 }
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
-
-
-

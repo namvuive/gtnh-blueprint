@@ -1,4 +1,4 @@
-﻿// Blueprint builder: a plain-JS/TS scene API with no React dependency, so any
+// Blueprint builder: a plain-JS/TS scene API with no React dependency, so any
 // coding agent (DeepSeek Harness, opencode, Claude Code, Cursor...) can author
 // a build by writing code instead of driving Claude Design.
 //
@@ -130,6 +130,11 @@ export class Builder {
   /** Resolve the recorded ops into a block grid. */
   build(): Grid {
     return buildGrid(this.size, this.ops);
+  }
+
+  /** The raw placement ops, for handing to a <Structure> or inspecting. */
+  getOps(): readonly Op[] {
+    return this.ops;
   }
 }
 

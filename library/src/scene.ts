@@ -1,4 +1,4 @@
-// JSON scene format ("gtnh-blueprint/2"): a build expressed as data instead of
+﻿// JSON scene format ("gtnh-blueprint/2"): a build expressed as data instead of
 // code, so an agent can write or edit a build without running JS.
 //
 // Scene files are executed by the same Builder used from code, so there is one
@@ -67,6 +67,8 @@ export interface SceneResult {
   name: string;
   size: Vec3;
   grid: Grid;
+  /** The placement ops, for rendering the same build in a <Structure>. */
+  ops: readonly unknown[];
   problems: SceneProblem[];
 }
 
@@ -163,7 +165,7 @@ export function runScene(scene: Scene): SceneResult {
         b.part([x, y, z], id === "mcr_edge" ? "edge" : "corner", shape & 15, shape >> 4, material);
       }
     }
-    return { name: scene.name ?? "blueprint", size, grid: b.build(), problems };
+    return { name: scene.name ?? "blueprint", size, grid: b.build(), ops: b.getOps(), problems };
   }
 
   if (!scene.size) throw new Error('scene needs "size": [width, height, length]');
@@ -205,6 +207,7 @@ export function runScene(scene: Scene): SceneResult {
     }
   });
 
-  return { name: scene.name ?? "blueprint", size, grid: b.build(), problems };
+  return { name: scene.name ?? "blueprint", size, grid: b.build(), ops: b.getOps(), problems };
 }
+
 

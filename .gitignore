@@ -1,5 +1,11 @@
 node_modules/
 data/
-library/demo/demo.js
 library/dist/
+
+# Build output (regenerate with: cd library && npm run build)
+library/demo/demo.js
+library/demo/viewer.js
+
+# Generated schematics and preview pages
 out/
+*.schematic
