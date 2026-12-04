@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 // blueprint - command line for building GTNH schematics without Claude Design.
 //
 //   blueprint build <scene.json> [-o out.schematic] [--worldedit]
@@ -15,16 +15,26 @@ import { gunzipSync } from "node:zlib";
 
 const here = dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 const pkgRoot = resolve(here, "..");
+/** The repository root; scenes/ and out/ are resolved against it so the CLI
+ *  behaves the same whatever directory it is run from. */
+const repoRoot = resolve(pkgRoot, "..");
 const libDist = resolve(pkgRoot, "dist", "node.js");
 
 const USAGE = `blueprint - build GTNH 2.9 schematics from JSON, no Claude Design
 
-  blueprint build    <scene.json> [-o out.schematic] [--worldedit]
+  blueprint new      <name>
+  blueprint build    <scene.json> [-o out/file.schematic] [--worldedit]
   blueprint validate <scene.json>
-  blueprint preview  <scene.json> [-o preview.html]
+  blueprint preview  <scene.json> [-o out/file.html]
   blueprint search   <text...> [--tag <tag>] [--shape <shape>] [--limit N]
   blueprint info     <file.schematic>
   blueprint clean    [--dir out] [--keep-preview]
+
+Where files go:
+  scenes/<name>.json   what you write (tracked; one file per building)
+  out/                 what the CLI writes (ignored; schematics, previews)
+  examples/            read-only reference shipped with the repo - do not add
+  Both paths resolve against the repo root, not the current directory.
 
 Scene format (gtnh-blueprint/2):
   {
@@ -122,7 +132,10 @@ if (cmd === "build") {
   }
 
   const worldedit = has(rest, "--worldedit");
-  const out = flag(rest, "--output", "-o") ?? `${name.replace(/[^\w-]+/g, "_")}${worldedit ? "_worldedit" : ""}.schematic`;
+  // Default output goes to <repo>/out/, never the current directory, so a build
+  // cannot leave stray files beside the scene or in library/.
+  const out = flag(rest, "--output", "-o")
+    ?? resolve(repoRoot, "out", `${name.replace(/[^\w-]+/g, "_")}${worldedit ? "_worldedit" : ""}.schematic`);
   // Grid.toSchematic() already returns gzipped .schematic bytes.
   const bytes = Buffer.from(await grid.toSchematic({ worldedit }));
   mkdirSync(dirname(resolve(out)), { recursive: true });
@@ -144,7 +157,8 @@ if (cmd === "build") {
 if (cmd === "preview") {
   const file = positional(rest)[0] ?? die("preview needs a scene file");
   const scene = readScene(file);
-  const out = flag(rest, "--output", "-o") ?? "preview.html";
+  const out = flag(rest, "--output", "-o")
+    ?? resolve(repoRoot, "out", `${(scene.name ?? "preview").replace(/[^\w-]+/g, "_")}.html`);
 
   // Validate up front so problems show in the page and on the console.
   const problems = lib.validateScene(scene);
@@ -250,6 +264,43 @@ if (cmd === "clean") {
     for (const f of removed) console.log(`  ${f}`);
     console.log("\nSchematic files were kept. Preview pages regenerate with `blueprint preview`.");
   }
+  process.exit(0);
+}
+
+// -------------------------------------------------------------------- new
+if (cmd === "new") {
+  // Scaffold a scene in scenes/ so a build starts (and stays) in the right
+  // place. This is the only place an authored file belongs.
+  const given = positional(rest)[0];
+  if (!given) die("new needs a name, e.g. blueprint new marble-villa");
+  const slug = given.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  if (!slug) die(`"${given}" has no usable characters for a file name`);
+  const title = given.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+
+  const dir = resolve(repoRoot, "scenes");
+  mkdirSync(dir, { recursive: true });
+  const file = resolve(dir, `${slug}.json`);
+  if (existsSync(file)) die(`${file} already exists - edit it, or pick another name`);
+
+  const skeleton = {
+    format: "gtnh-blueprint/2",
+    name: title.replace(/\b\w/g, c => c.toUpperCase()),
+    size: [9, 6, 9],
+    ops: [
+      { op: "fill", from: [0, 0, 0], to: [8, 0, 8], block: "minecraft:cobblestone@0" },
+      { op: "hollow", from: [0, 1, 0], to: [8, 3, 8], block: "minecraft:stonebrick@0", noFloor: true, noCeiling: true },
+    ],
+  };
+  writeFileSync(file, `${JSON.stringify(skeleton, null, 2)}\n`);
+
+  console.log(`Created ${file}`);
+  console.log("");
+  console.log("Next:");
+  console.log(`  node library/bin/blueprint.mjs build    scenes/${slug}.json`);
+  console.log(`  node library/bin/blueprint.mjs preview  scenes/${slug}.json`);
+  console.log("");
+  console.log("Build outputs default to out/. Add real detail: trim, depth, window");
+  console.log("reveals, an overhang, a 3-6 material palette.");
   process.exit(0);
 }
 

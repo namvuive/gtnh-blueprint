@@ -152,8 +152,10 @@ that has Claude Design, plus Node 22 and git.
 
 | Path | What |
 |---|---|
-| `AGENTS.md` | Instructions for a coding agent: ops, coordinates, recipes, pitfalls |
-| `library/bin/blueprint.mjs` | The CLI: build, validate, preview, search, info |
+| `AGENTS.md` | Instructions for a coding agent: where files go, ops, coordinates, recipes, pitfalls |
+| `scenes/` | **Your builds** — one JSON (or Builder script) per structure, tracked |
+| `out/` | Everything the CLI writes: schematics, preview pages (ignored) |
+| `library/bin/blueprint.mjs` | The CLI: new, build, validate, preview, search, info, clean |
 | `library/src/builder.ts`, `scene.ts` | React-free build API and scene JSON runner |
 | `library/src/node.ts` | Node entry point (`dist/node.js`), no React |
 | `library/src/` | React components, three.js viewer, catalog, core writers |
@@ -161,9 +163,9 @@ that has Claude Design, plus Node 22 and git.
 | `library/.design-sync/` | Optional Claude Design config, docs and preview cards |
 | `library/src/generated/` | Block catalog, texture atlas and ArchitectureCraft models |
 | `dumper/` | BlueprintDump client mod: `/blueprintdump` writes every block and texture |
-| `tools/` | Schematica ->' WorldEdit converter, schematic splitter, basement filler |
+| `tools/` | Schematica -> WorldEdit converter, schematic splitter, basement filler |
 | `test/` | Round-trip tests for the schematic writer, microblocks, ArchitectureCraft |
-| `examples/` | `villa.json` (a full building as scene JSON) and a test hut |
+| `examples/` | Closed reference set: `villa.json`, `arch-cottage.json`, a test hut |
 
 ### Another pack version
 

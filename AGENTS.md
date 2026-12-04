@@ -11,6 +11,35 @@ npm ci && npm run build          # once; node 22+
 node bin/blueprint.mjs --help
 ```
 
+## Where your files go — read before writing anything
+
+| Path | What belongs there | Tracked |
+|---|---|---|
+| `scenes/` | **your builds** — one `name.json` (or `name.mjs` Builder script) per structure | yes |
+| `out/` | **everything the CLI writes** — schematics, preview pages, viewer copy, screenshots | no |
+| `examples/` | reference shipped with the repo | yes |
+| `library/`, `tools/`, `dumper/` | repo source | yes |
+
+Rules:
+
+1. **Start every building with `blueprint new <name>`.** It creates
+   `scenes/<name>.json` and prints the next commands. Do not invent paths.
+2. **Never write into `examples/`.** Those are curated references; copy one into
+   `scenes/` if you want to build on it. Do not edit or add files there.
+3. **Never write into the repo root or `library/`.** `build` and `preview`
+   default to `out/` already — do not pass `-o` unless the user asked for a
+   specific path.
+4. **Scratch work goes in `out/`** (ignored), and gets deleted before you finish.
+   Do not leave helper scripts, notes or half-finished scenes beside the build.
+5. **One file per building.** Do not append several houses to one scene file.
+
+```bash
+node bin/blueprint.mjs new marble-villa          # -> scenes/marble-villa.json
+node bin/blueprint.mjs validate scenes/marble-villa.json
+node bin/blueprint.mjs build    scenes/marble-villa.json   # -> out/marble-villa.schematic
+node bin/blueprint.mjs preview  scenes/marble-villa.json   # -> out/marble-villa.html
+```
+
 ## The loop
 
 ```bash
@@ -20,14 +49,15 @@ node bin/blueprint.mjs search marble --shape cube --limit 8
 node bin/blueprint.mjs search "" --tag stone --limit 20
 node bin/blueprint.mjs search glass --shape pane --limit 8
 
-# 2. write a scene JSON (see format below), then check it
-node bin/blueprint.mjs validate scene.json
+# 2. scaffold it in scenes/, then check it
+node bin/blueprint.mjs new marble-villa
+node bin/blueprint.mjs validate scenes/marble-villa.json
 
-# 3. build the .schematic and print the material list
-node bin/blueprint.mjs build scene.json -o out/villa.schematic
+# 3. build it; the schematic lands in out/
+node bin/blueprint.mjs build scenes/marble-villa.json
 
 # 4. look at it before trusting it
-node bin/blueprint.mjs preview scene.json -o out/preview.html
+node bin/blueprint.mjs preview scenes/marble-villa.json
 ```
 
 `validate` and `build` exit non-zero when a block reference or shape does not
