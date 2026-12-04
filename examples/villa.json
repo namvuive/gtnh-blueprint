@@ -1,0 +1,43 @@
+{
+  "format": "gtnh-blueprint/2",
+  "name": "Marble Villa",
+  "size": [13, 11, 11],
+  "ops": [
+    { "op": "fill", "from": [0, 0, 0], "to": [12, 0, 10], "block": "minecraft:cobblestone@0" },
+    { "op": "fill", "from": [1, 0, 1], "to": [11, 0, 9], "block": "minecraft:planks@1" },
+    { "op": "hollow", "from": [0, 1, 0], "to": [12, 4, 10], "block": "chisel:marble@0", "noFloor": true, "noCeiling": true },
+    { "op": "pillar", "at": [0, 1, 0], "to": [0, 4, 0], "block": "minecraft:log@1" },
+    { "op": "pillar", "at": [12, 1, 0], "to": [12, 4, 0], "block": "minecraft:log@1" },
+    { "op": "pillar", "at": [0, 1, 10], "to": [0, 4, 10], "block": "minecraft:log@1" },
+    { "op": "pillar", "at": [12, 1, 10], "to": [12, 4, 10], "block": "minecraft:log@1" },
+    { "op": "set", "at": [2, 2, 0], "block": "minecraft:stained_glass_pane@15" },
+    { "op": "set", "at": [3, 2, 0], "block": "minecraft:stained_glass_pane@15" },
+    { "op": "set", "at": [4, 2, 0], "block": "minecraft:stained_glass_pane@15" },
+    { "op": "set", "at": [8, 2, 0], "block": "minecraft:stained_glass_pane@15" },
+    { "op": "set", "at": [9, 2, 0], "block": "minecraft:stained_glass_pane@15" },
+    { "op": "set", "at": [10, 2, 0], "block": "minecraft:stained_glass_pane@15" },
+    { "op": "door", "at": [6, 1, 10], "block": "minecraft:wooden_door@0", "facing": "north" },
+    { "op": "slab", "at": [6, 3, 10], "block": "minecraft:stone_slab@5", "top": true },
+    { "op": "torch", "at": [3, 1, 3], "on": "floor" },
+    { "op": "torch", "at": [9, 1, 7], "on": "floor" },
+
+    { "op": "stairs", "from": [0, 5, 0], "to": [12, 5, 0], "block": "minecraft:stone_brick_stairs@0", "facing": "south" },
+    { "op": "stairs", "from": [0, 6, 1], "to": [12, 6, 1], "block": "minecraft:stone_brick_stairs@0", "facing": "south" },
+    { "op": "stairs", "from": [0, 7, 2], "to": [12, 7, 2], "block": "minecraft:stone_brick_stairs@0", "facing": "south" },
+    { "op": "stairs", "from": [0, 8, 3], "to": [12, 8, 3], "block": "minecraft:stone_brick_stairs@0", "facing": "south" },
+    { "op": "stairs", "from": [0, 9, 4], "to": [12, 9, 4], "block": "minecraft:stone_brick_stairs@0", "facing": "south" },
+    { "op": "stairs", "from": [0, 5, 10], "to": [12, 5, 10], "block": "minecraft:stone_brick_stairs@0", "facing": "north" },
+    { "op": "stairs", "from": [0, 6, 9], "to": [12, 6, 9], "block": "minecraft:stone_brick_stairs@0", "facing": "north" },
+    { "op": "stairs", "from": [0, 7, 8], "to": [12, 7, 8], "block": "minecraft:stone_brick_stairs@0", "facing": "north" },
+    { "op": "stairs", "from": [0, 8, 7], "to": [12, 8, 7], "block": "minecraft:stone_brick_stairs@0", "facing": "north" },
+    { "op": "stairs", "from": [0, 9, 6], "to": [12, 9, 6], "block": "minecraft:stone_brick_stairs@0", "facing": "north" },
+    { "op": "fill", "from": [0, 10, 5], "to": [12, 10, 5], "block": "minecraft:stonebrick@0" },
+
+    { "op": "fill", "from": [0, 5, 0], "to": [0, 9, 0], "block": "minecraft:stonebrick@0" },
+    { "op": "fill", "from": [12, 5, 0], "to": [12, 9, 0], "block": "minecraft:stonebrick@0" },
+    { "op": "fill", "from": [0, 5, 10], "to": [0, 9, 10], "block": "minecraft:stonebrick@0" },
+    { "op": "fill", "from": [12, 5, 10], "to": [12, 9, 10], "block": "minecraft:stonebrick@0" },
+    { "op": "fill", "from": [0, 5, 1], "to": [0, 8, 9], "block": "minecraft:stonebrick@0" },
+    { "op": "fill", "from": [12, 5, 1], "to": [12, 8, 9], "block": "minecraft:stonebrick@0" }
+  ]
+}

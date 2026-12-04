@@ -1,7 +1,7 @@
-// Proves the React-free path works: Builder (code) and Scene JSON (data)
+﻿// Proves the React-free path works: Builder (code) and Scene JSON (data)
 // produce identical schematics for the same build.
 import { writeFileSync, mkdirSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+
 import { Builder, runScene, validateScene } from "../dist/index.js";
 
 const W = 9, H = 9, L = 9;
@@ -47,8 +47,8 @@ const g1 = code();
 const { grid: g2, problems: p2 } = runScene(scene);
 if (p2.length) { console.error("RUN:", p2); process.exit(1); }
 
-const a = gzipSync(await g1.toSchematic());
-const b = gzipSync(await g2.toSchematic());
+const a = Buffer.from(await g1.toSchematic());
+const b = Buffer.from(await g2.toSchematic());
 
 console.log("builder blocks:", g1.count, "| scene blocks:", g2.count);
 console.log("materials equal:", JSON.stringify(g1.materials()) === JSON.stringify(g2.materials()));
@@ -61,3 +61,4 @@ console.log("unknown block caught:", bad.length > 0, "->", bad[0]?.message);
 mkdirSync("out", { recursive: true });
 writeFileSync("out/cottage.schematic", a);
 console.log("wrote out/cottage.schematic");
+

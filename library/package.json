@@ -1,12 +1,17 @@
 {
   "name": "gtnh-blueprint",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "dist/index.js",
+  "bin": {
+    "blueprint": "bin/blueprint.mjs"
+  },
   "scripts": {
     "catalog": "node scripts/build-catalog.mjs",
-    "build": "node build.mjs && tsc -p ."
+    "build": "node build.mjs && tsc -p .",
+    "blueprint": "node bin/blueprint.mjs",
+    "test": "node test/agent-path.mjs"
   },
-  "description": "React components for designing GTNH 2.9 buildings and exporting Schematica .schematic files",
+  "description": "Design GTNH 2.9 buildings (real pack blocks, microblocks, ArchitectureCraft shapes) and export Schematica / WorldEdit schematics. Works from React or from plain Node, no Claude Design required.",
   "dependencies": {
     "three": "^0.169.0"
   },
@@ -23,10 +28,19 @@
   "module": "dist/index.js",
   "types": "dist/types/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "bin"
   ],
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   }
 }

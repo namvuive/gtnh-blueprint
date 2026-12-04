@@ -86,10 +86,20 @@ function checkRef(block: string | undefined, where: string, problems: SceneProbl
   if (!lookup(key)) problems.push({ where, message: `unknown block "${block}" (not in the 6,362-variant catalog)` });
 }
 
-/** Check a scene without building it: unknown blocks, shapes and bad coordinates. */
+/** Check a scene without building it: unknown blocks, shapes, bad coordinates. */
 export function validateScene(scene: Scene): SceneProblem[] {
   const problems: SceneProblem[] = [];
   if (!scene || typeof scene !== "object") return [{ where: "scene", message: "not an object" }];
+
+  const size = Array.isArray(scene.size) && scene.size.length === 3 ? scene.size : undefined;
+  const outside = (v: Vec3 | undefined, where: string) => {
+    if (!v || !size) return;
+    const [x, y, z] = v;
+    const [w, h, l] = size;
+    if (x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= l) {
+      problems.push({ where, message: `[${x}, ${y}, ${z}] is outside the ${w}x${h}x${l} structure` });
+    }
+  };
 
   if (scene.ops) {
     scene.size ?? undefined;
@@ -103,8 +113,11 @@ export function validateScene(scene: Scene): SceneProblem[] {
       const boxes = ["fill", "air", "hollow", "stairs", "slab", "pillar", "shape"].includes(o.op);
       if (boxes) {
         if (!o.from && !o.at) problems.push({ where, message: "needs \"from\" or \"at\"" });
+        outside(o.from ?? o.at, where);
+        if (o.to) outside(o.to, where);
       } else if (["set", "door", "torch", "part"].includes(o.op)) {
         if (!o.at) problems.push({ where, message: "needs \"at\"" });
+        outside(o.at, where);
       }
       if (o.facing && !FACE.has(o.facing)) problems.push({ where, message: `bad facing "${o.facing}"` });
       if (o.op === "shape") {
