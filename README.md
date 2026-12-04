@@ -1,11 +1,11 @@
 # GTNH Blueprint
 
-Design GregTech: New Horizons 2.9 buildings out of **real pack blocks** —
+Design GregTech: New Horizons 2.9 buildings out of **real pack blocks** -
 6,362 block variants, Forge Multipart microblocks and all 106 ArchitectureCraft
-shapes — then export a `.schematic` for Schematica or WorldEdit.
+shapes - then export a `.schematic` for Schematica or WorldEdit.
 
 **No Claude Design or account required.** Describe the building to any coding
-agent (DeepSeek Harness, opencode, Claude Code, Cursor…), or write the scene
+agent (DeepSeek Harness, opencode, Claude Code, Cursor...), or write the scene
 yourself. The agent writes a small JSON file or a script; the CLI validates it,
 renders a 3D preview, and writes the schematic.
 
@@ -26,7 +26,7 @@ Screenshots and a walkthrough: **https://philipxjm.github.io/gtnh-blueprint/**
 
 Both produce **byte-identical** schematics (asserted by `library/test/agent-path.mjs`).
 
-**1. Scene JSON** — a build as data. Best when an agent edits it, or for
+**1. Scene JSON** - a build as data. Best when an agent edits it, or for
 anything hand-authored.
 
 ```json
@@ -43,7 +43,7 @@ anything hand-authored.
 }
 ```
 
-**2. Code** — a chainable builder, for procedural builds (loops of windows,
+**2. Code** - a chainable builder, for procedural builds (loops of windows,
 towers of N floors, parametric roofs).
 
 ```js
@@ -70,14 +70,14 @@ and the mistakes that bite. `library/docs/` has a page per op.
   balustrades. Drawn the way the mod draws them, including roof pieces that join
   their neighbours, with sawbench recipes in the material list.
 - **Colour gradients:** fill a box or hollow wall with blocks stepping in colour
-  between waypoints, matched in CIELAB. Modes: bands, dither, noise, map — all
+  between waypoints, matched in CIELAB. Modes: bands, dither, noise, map - all
   seeded so they repeat exactly.
 - **A standalone 3D preview:** `blueprint preview` writes one self-contained
-  HTML file (scene embedded, viewer inlined) — layer slider, grid toggle,
+  HTML file (scene embedded, viewer inlined) - layer slider, grid toggle,
   material list with texture swatches, and Export buttons. Opens from `file://`
   with no server.
 - **A React component library**, if you want to build a page: `<Structure>`,
-  `<Fill>`, `<Stairs>`, `<ArchShape>`, `<Gradient>`… It also accepts `ops`, so a
+  `<Fill>`, `<Stairs>`, `<ArchShape>`, `<Gradient>`... It also accepts `ops`, so a
   JSON scene renders in the same viewer.
 
 ## Getting it into the game
@@ -101,6 +101,32 @@ and the mistakes that bite. `library/docs/` has a page per op.
   included. It runs on the server and works with stock clients: they use
   `/mmschematic`, and players with the fork also get a file picker. The jar is
   on its [releases](https://github.com/philipxjm/MatterManipulator/releases).
+
+## Using an agent - cheaply
+
+You need **one** coding agent (DSH, opencode, Claude Code, Cursor - any of them);
+no subagents, no design service. The knowledge lives in the CLI, not in the
+model, so a modest model with a tight loop beats a strong model without one.
+
+A finished building costs roughly **3,800 tokens** of context. The trap is data
+files: `library/src/generated/catalog.json` alone is ~459,000 tokens, 140x a whole
+build. Keep the agent away from it.
+
+Copy this into the agent to start:
+
+```
+Read AGENTS.md and follow its "Token budget" section.
+Build: a two-storey marble villa, 13x9, ArchitectureCraft brick gable roof,
+dark oak window frames with glass.
+Look blocks up with `blueprint search` - do NOT read catalog.json,
+architecture.json, atlas.png or anything under dist/.
+Validate, then preview, then build. Report the output path only.
+```
+
+Why this works: `validate` exits non-zero on a bad block name, so the agent
+corrects itself instead of you checking by hand; `preview` gives you a 3D view
+before anything reaches the game. Quality comes from that loop, not from the
+model.
 
 ## Optional: Claude Design
 
@@ -132,7 +158,7 @@ that has Claude Design, plus Node 22 and git.
 | `library/.design-sync/` | Optional Claude Design config, docs and preview cards |
 | `library/src/generated/` | Block catalog, texture atlas and ArchitectureCraft models |
 | `dumper/` | BlueprintDump client mod: `/blueprintdump` writes every block and texture |
-| `tools/` | Schematica → WorldEdit converter, schematic splitter, basement filler |
+| `tools/` | Schematica ->' WorldEdit converter, schematic splitter, basement filler |
 | `test/` | Round-trip tests for the schematic writer, microblocks, ArchitectureCraft |
 | `examples/` | `villa.json` (a full building as scene JSON) and a test hut |
 
@@ -160,3 +186,4 @@ The texture atlas and block data in `library/src/generated/` come from the
 mods in GT New Horizons and belong to their authors under each mod's own
 licence. They're included so the library renders blocks as they look in game.
 This project isn't affiliated with the GTNH team or any mod author.
+

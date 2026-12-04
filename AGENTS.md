@@ -1,4 +1,4 @@
-# AGENTS.md — building GTNH structures with an AI coding agent
+# AGENTS.md - building GTNH structures with an AI coding agent
 
 This repo builds **Minecraft buildings for GregTech: New Horizons 2.9** out of
 real pack blocks and exports Schematica / WorldEdit schematics. You do not need
@@ -30,7 +30,7 @@ node bin/blueprint.mjs preview scene.json -o out/preview.html
 
 `validate` and `build` exit non-zero when a block reference or shape does not
 exist, so you can self-correct without a human in the loop. **Always run
-`validate` before `build`** — an unknown reference is silently rendered magenta
+`validate` before `build`** - an unknown reference is silently rendered magenta
 and written into the schematic as a broken name otherwise.
 
 ## Scene format (`gtnh-blueprint/2`)
@@ -55,7 +55,7 @@ and written into the schematic as a broken name otherwise.
 - **Order matters.** Ops apply in order and later ones overwrite earlier ones.
   Build big shapes first, then openings (`air`), then detail (doors, windows, trim).
 - **`block`** is `"registry:name@meta"`. `meta` is the *item variant* only
-  (wood type, colour, Chisel pattern) — **never add direction bits**, the ops
+  (wood type, colour, Chisel pattern) - **never add direction bits**, the ops
   derive those. Unknown names are reported by `validate`.
 
 ### Ops
@@ -98,15 +98,15 @@ axes. **Overhang:** make `size` one bigger each side and start the roof at 0
 while the walls start at 1.
 
 **ArchitectureCraft gable roof** (better looking, joins neighbours): see
-`library/.design-sync/docs/ArchShape.md` for all 106 shape keys and the worked
-example. Shapes take `secondary` for window glass or roof cladding.
+`library/docs/ArchShape.md` for all 106 shape keys and the worked example.
+Shapes take `secondary` for window glass or roof cladding.
 
 ## Rules that bite
 
 1. **Direction bits are never yours.** `meta` in a `block` string is the item
    variant. `facing`/`axis`/`top`/`on` set the direction. If you hand-write
    `minecraft:torch@5`, that means "torch item variant 5", which does not exist
-   — use `{"op":"torch","at":[...],"on":"floor"}`.
+   - use `{"op":"torch","at":[...],"on":"floor"}`.
 2. **255 distinct block types per schematic.** A build with many Chisel variants
    can exceed it; `build` throws. Consolidate materials if it does.
 3. **Known catalog only.** The catalog is GTNH **2.9.0-beta-3**. A block from a
@@ -117,10 +117,12 @@ example. Shapes take `secondary` for window glass or roof cladding.
 
 ## Checking your work
 
-`preview` writes a self-contained HTML page (scene embedded, viewer inlined):
-3D view, layer slider, grid toggle, material list with texture swatches, and
-Export buttons. Open it in any browser — no server needed. Use this instead of
-guessing whether the geometry is right.
+`preview` writes an HTML page with the scene embedded and the viewer loaded from
+a `gtnh-viewer.js` next to it (written once, reused by later previews): 3D view,
+layer slider, grid toggle, material list with texture swatches, and Export
+buttons. Open it in a browser - no server needed. Use this instead of guessing
+whether the geometry is right. **Refer to the path; do not read the HTML** - it
+carries the full scene JSON and buys you nothing.
 
 Programmatic checks, if you want them in a script:
 
@@ -149,13 +151,45 @@ const grid = b.build();                        // .toSchematic({worldedit})
 
 Both paths produce identical output (asserted by `library/test/agent-path.mjs`).
 
+## Token budget - read this before `read`ing anything
+
+A whole building costs about **3,800 tokens** of context: this file (~2,700), a
+`search` or two (~290 each), the scene you write, and `build`'s material list
+(~220). Do not spend 100x that on a file you did not need.
+
+**Never `read` these.** They are data files meant for the program, not for you:
+
+| File | Cost if read | Use instead |
+|---|---|---|
+| `library/src/generated/catalog.json` | ~459,000 tok | `blueprint search <text>` |
+| `library/src/generated/architecture.json` | ~365,000 tok | `library/docs/ArchShape.md` (~1,300 tok) |
+| `library/src/generated/atlas.png` | ~887,000 tok | nothing - it is textures |
+| `library/dist/node.js`, `dist/index.js` | >3,800,000 tok | import it, don't read it |
+| `out/*.html`, any `*.schematic` | scene dump / binary | open in a browser, or `blueprint info` |
+
+Rules that follow from this:
+
+- **Look blocks up with `search`, never by reading the catalog.** One `search`
+  is ~290 tokens and returns real references; the catalog is 1,600x that.
+- **Do not read the file you just wrote.** You know what is in it.
+- **Do not `cat` a schematic or a preview page.** They are binary or a scene
+  dump. Run `blueprint info` (~250 tok) or `blueprint build` (material list,
+  ~220 tok) instead.
+- **Do not read `library/src/**` to learn the API.** This file and
+  `library/docs/` describe it; the source is ~40,000 tokens you do not need.
+- When a command fails, read its **stderr** - the exit code and message are the
+  whole signal. Do not go reading source to debug a bad block name; `validate`
+  already names it.
+
 ## Where the truth lives
 
 | What | Where |
 |---|---|
 | Op list, coordinates, recipes | this file |
-| All ArchitectureCraft shape keys + example | `library/.design-sync/docs/ArchShape.md` |
-| Microblock edges/slots | `library/.design-sync/docs/Strip.md`, `Corner.md` |
-| Per-component semantics (React) | `library/.design-sync/docs/*.md` |
-| Block catalog | `library/src/generated/catalog.json`, or `blueprint search` |
+| Token limits, files not to read | this file, "Token budget" above |
+| All ArchitectureCraft shape keys + example | `library/docs/ArchShape.md` |
+| Microblock edges/slots | `library/docs/Strip.md`, `library/docs/Corner.md` |
+| Every op, mapped from the React components | `library/docs/README.md` |
+| Per-component semantics (React) | `library/docs/*.md` |
+| Block catalog | `blueprint search` - **never read the JSON** |
 | Schematic format details | `library/src/core/schematic.js` header, `DESIGN.md` |
