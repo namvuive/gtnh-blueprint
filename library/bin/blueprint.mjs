@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 // blueprint - command line for building GTNH schematics without Claude Design.
 //
 //   blueprint build <scene.json> [-o out.schematic] [--worldedit]
@@ -9,7 +9,7 @@
 //
 // Every command prints human-readable output and exits non-zero on failure,
 // so an agent can drive it in a loop: write scene.json, validate, build.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from "node:fs";
 import { dirname, basename, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 
@@ -24,6 +24,7 @@ const USAGE = `blueprint - build GTNH 2.9 schematics from JSON, no Claude Design
   blueprint preview  <scene.json> [-o preview.html]
   blueprint search   <text...> [--tag <tag>] [--shape <shape>] [--limit N]
   blueprint info     <file.schematic>
+  blueprint clean    [--dir out] [--keep-preview]
 
 Scene format (gtnh-blueprint/2):
   {
@@ -163,10 +164,25 @@ if (cmd === "preview") {
   if (!existsSync(bundlePath)) {
     die(`Viewer bundle missing. Run:  cd library && npm run build\n(missing ${bundlePath})`);
   }
-  const bundle = readFileSync(bundlePath, "utf8");
-  writeFileSync(out, renderPreview({ scene, problems, name, size, count, bundle }));
+
+  // Reference the viewer as a sibling file instead of inlining it: the bundle
+  // is ~9 MB, so embedding it in every preview page wasted ~9 MB per build.
+  // A classic <script src> works from file:// with no server.
+  const outDir = dirname(resolve(out));
+  mkdirSync(outDir, { recursive: true });
+  const viewerName = "gtnh-viewer.js";
+  const viewerDst = resolve(outDir, viewerName);
+  const srcBytes = readFileSync(bundlePath);
+  let copied = false;
+  if (!existsSync(viewerDst) || readFileSync(viewerDst).length !== srcBytes.length) {
+    writeFileSync(viewerDst, srcBytes);
+    copied = true;
+  }
+
+  writeFileSync(out, renderPreview({ scene, problems, name, size, count, viewerName }));
 
   console.log(`${name}: ${size.join("x")}, ${count} blocks -> ${out}`);
+  if (copied) console.log(`wrote ${viewerName} next to it (viewer bundle, reused by later previews)`);
   if (problems.length) {
     console.log(`${problems.length} problem(s):`);
     for (const p of problems) console.log(`  ${p.where}: ${p.message}`);
@@ -208,13 +224,42 @@ if (cmd === "info") {
   process.exit(0);
 }
 
+// ------------------------------------------------------------------- clean
+if (cmd === "clean") {
+  // Housekeeping for the working folder. Nothing here is required: the build
+  // commands overwrite their own output and git ignores out/.
+  const dir = flag(rest, "--dir", "-d") ?? resolve(pkgRoot, "..", "out");
+  if (!existsSync(dir)) {
+    console.log(`Nothing to clean (${dir} does not exist).`);
+    process.exit(0);
+  }
+  const keep = has(rest, "--keep-preview");
+  const removed = [];
+  for (const f of readdirSync(dir)) {
+    const full = resolve(dir, f);
+    const isPreview = f.endsWith(".html") || f === "gtnh-viewer.js";
+    const isShot = f.endsWith(".png");
+    if (keep && isPreview) continue;
+    if (!isPreview && !isShot) continue;
+    unlinkSync(full);
+    removed.push(f);
+  }
+  if (!removed.length) console.log(`Nothing to clean in ${dir}.`);
+  else {
+    console.log(`Removed ${removed.length} file(s) from ${dir}:`);
+    for (const f of removed) console.log(`  ${f}`);
+    console.log("\nSchematic files were kept. Preview pages regenerate with `blueprint preview`.");
+  }
+  process.exit(0);
+}
+
 die(`Unknown command "${cmd}". Try: blueprint --help`);
 
 // --------------------------------------------------------------------------
-// Self-contained preview page: the scene is embedded as JSON, and the viewer
-// bundle (React + three + catalog + atlas) is inlined so the file works from
-// file:// with no server and no network.
-function renderPreview({ scene, problems, name, size, count, bundle }) {
+// Preview page: the scene is embedded as JSON and the viewer is loaded from a
+// sibling file (gtnh-viewer.js, ~9 MB, written once per output folder), so
+// each page stays a few KB and still opens from file:// with no server.
+function renderPreview({ scene, problems, name, size, count, viewerName }) {
   const data = JSON.stringify(scene).replace(/</g, "\\u003c");
   const probs = JSON.stringify(problems).replace(/</g, "\\u003c");
   return `<!doctype html>
@@ -233,10 +278,12 @@ function renderPreview({ scene, problems, name, size, count, bundle }) {
   window.__BLUEPRINT__ = JSON.parse(document.getElementById("gtnh-blueprint-scene").textContent);
   window.__PROBLEMS__ = JSON.parse(document.getElementById("gtnh-blueprint-problems").textContent);
 </script>
-<script>${bundle}</script>
+<script src="${viewerName}"></script>
 </body></html>`;
 }
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
+
+
